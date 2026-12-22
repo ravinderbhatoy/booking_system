@@ -1,0 +1,20 @@
+[project]
+name = "booking-system"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "ravinderbhatoy", email = "kumarravinder6245@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "django>=6.1.4",
+    "psycopg[binary]>=3.3.10",
+]
+
+[project.scripts]
+booking-system = "booking_system:main"
+
+[build-system]
+requires = ["uv_build>=0.12.13,<0.13.0"]
+build-backend = "uv_build"
