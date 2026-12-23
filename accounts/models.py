@@ -5,7 +5,6 @@ from django.contrib.auth.models import AbstractUser
 
 
 class User(AbstractUser):
-
     class Role(models.TextChoices):
         # CUS ->  Actual values stored in db
         # Customer -> Human readable

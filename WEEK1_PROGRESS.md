@@ -9,3 +9,11 @@
 - Started the PostgreSQL container and confirmed it is running.
 
 PostgreSQL is ready for Django to connect at `localhost:5432`.
+
+- Models Created
+    - User
+    - Restaurant -- Applied index for faster search (active restaurants in city)
+    - OpeningHours -- linked with Restaurant opening and closing
+**Applied constraints on database fields**
+
+
