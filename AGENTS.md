@@ -22,7 +22,7 @@ The goals, in priority order:
 
 1. **Demonstrate production-minded backend skills**: concurrency control, transactions, indexing, caching, background jobs, testing, deployment.
 2. **Give the developer real, explainable interview stories** (e.g. "how did you prevent double-booking?").
-3. **Ship a finished, deployed, well-documented project** in roughly 6 weeks.
+3. **Ship a finished, deployed, well-documented project** in roughly 6 weeks.       
 
 ### What this means for you (the AI)
 

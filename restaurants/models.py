@@ -12,6 +12,29 @@ def validate_timezone(value):
         raise ValidationError(f"Unknown timezone {value}")
 
 
+class DiningTable(models.Model):
+    class Zone(models.TextChoices):
+        INDOOR = "indoor", "Indoor"
+        OUTDOOR = "outdoor", "Outdoor"
+
+    restaurant = models.ForeignKey(
+        'Restaurant', on_delete=models.CASCADE, related_name="tables"
+    )
+    capacity = models.PositiveSmallIntegerField()
+    zone = models.CharField(max_length=30, choices=Zone.choices, blank=True)  # indoor or outdoor
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(capacity__gt=0), name="table_capacity_positive"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.restaurant.name}: {self.capacity}-seater #{self.pk}"
+
+
 class OpeningHours(models.Model):
     restaurant = models.ForeignKey(
         'Restaurant', on_delete=models.CASCADE, related_name="opening_hours"
