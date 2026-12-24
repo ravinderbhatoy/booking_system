@@ -1,0 +1,8 @@
+# this file tells docker which files no ignore when building image 
+.git
+.env
+.aws
+.venv
+__pycache__
+*.pyc
+.pytest_cache

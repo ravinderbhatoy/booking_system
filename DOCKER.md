@@ -67,3 +67,17 @@ docker compose down
 
 ## Conclusion: 
 Think of Docker as the tool that runs containers and Docker Compose as the tool that manages multiple containers for your project.
+
+## Everyday docker commands
+
+```bash
+# shut down all services
+docker compose down
+
+# also delete volumes associated with the services
+docker compose down -v
+
+# get logs from container apps
+docker compose logs -f web
+docker compose logs -f db
+```
