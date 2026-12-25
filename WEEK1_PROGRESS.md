@@ -2,18 +2,25 @@
 
 ## Completed
 
-- Installed Docker and Docker Compose on CachyOS.
-- Pulled the PostgreSQL Docker image.
-- Added a Compose service and persistent data volume.
-- Fixed the port mapping and PostgreSQL 18 volume mount path.
-- Started the PostgreSQL container and confirmed it is running.
+- Set up PostgreSQL and Django to run together through Docker Compose.
+- Confirmed the Compose setup is reproducible with `docker compose up`.
+- Added the custom `accounts.User` model with customer, staff, and admin roles.
+- Added the restaurant, opening-hours, dining-table, and reservation models with their initial database constraints.
+- Applied all current migrations; there are no migrations left to apply.
+- Added the restaurant API under `/api/restaurants/` and JWT token endpoints at `/api/token/` and `/api/token/refresh/`.
+- Set up pytest with pytest-django and PostgreSQL as the test database.
+- Confirmed the full test suite passes.
 
-PostgreSQL is ready for Django to connect at `localhost:5432`.
+## Current test coverage
 
-- Models Created
-    - User
-    - Restaurant -- Applied index for faster search (active restaurants in city)
-    - OpeningHours -- linked with Restaurant opening and closing
-**Applied constraints on database fields**
+- Customer is the default user role.
+- Restaurant list returns existing records and an empty result when there are none.
+- Restaurant detail returns the requested record; a missing record returns `404`.
+- PostgreSQL is configured and accepts a test query.
 
+## Next: Week 2
 
+- Design the reservation creation flow in a service layer.
+- Add transactional checks for table capacity, opening hours, and reservation time overlap.
+- Add tests for successful booking, rejected overlaps, idempotency, and cancellation.
+- Add a concurrency test to confirm that two requests cannot reserve the same table and time.

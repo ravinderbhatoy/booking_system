@@ -40,24 +40,21 @@ The project is being built in stages. Payment processing, maps, mobile apps, mic
     - `reservation_party_size_positive` (`party_size > 0`)
     - `unique_idempotency_key_per_user` (unique `(user, idempotency_key)`)
     - `no_overlapping_active_reservations` (`ExclusionConstraint` using a custom `TsTzRange` / `TSTZRANGE` expression with half-open `[)` bounds on `table` and time range, restricted to `status IN ('held', 'confirmed')`).
-- Restaurant API viewset (`RestaurantViewSet`) and `HyperlinkedModelSerializer` exposed at `/restaurants/`, with `Restaurant` registered in Django Admin.
-- Basic pytest tests for the user role default, restaurant listing, active database config, and PostgreSQL connection.
-
-> **Note:** Migration files exist for `accounts`, `restaurants` (`0001`–`0003`), and `reservations` (`0001`). Run `python manage.py showmigrations` to verify which ones are applied to your database.
->
-> **Known setup issue:** `compose.yaml` sets `depends_on: db: condition: service_healthy` on the `web` service, but the `db` service does not yet define a `healthcheck`. Until a `healthcheck` is added to `db`, starting the `web` service via Compose will fail.
+- Restaurant API viewset (`RestaurantViewSet`) and `HyperlinkedModelSerializer` exposed at `/api/restaurants/`, with list and detail routes.
+- JWT token obtain and refresh endpoints at `/api/token/` and `/api/token/refresh/`.
+- Pytest coverage for the customer role default, restaurant list and detail responses, missing restaurant IDs, and PostgreSQL configuration/connectivity.
+- The current migrations are applied, with no migrations pending. The full test suite passes in the development environment.
 
 ### Still planned
 
 - Booking service layer (`services.py`) with transactional logic, smallest-fitting-table selection, and opening-hours/advance-window checks.
 - Availability, reservation creation (idempotent), listing, cancellation, and staff management endpoints (and `reservations/views.py` is currently a stub).
-- API versioning under `/api/` (currently `/restaurants/`).
-- JWT authentication and role/ownership permissions.
+- Reservation API endpoints and JWT role/ownership permissions.
 - Reservation status transition validation and hold expiry with Celery + Celery beat.
 - Redis caching for availability queries.
 - Environment-driven Django settings (`SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS` are currently local dev defaults in `config/settings.py`).
 - Django Admin registration for `DiningTable`, `OpeningHours`, and `Reservation`.
-- Broader pytest coverage: `DiningTable` and `Reservation` constraints, booking/cancellation flows, concurrency, hold expiry, idempotency, permissions, and time zones (`reservations/tests.py` is currently empty).
+- Broader pytest coverage: `DiningTable` and `Reservation` constraints, booking/cancellation flows, concurrency, hold expiry, idempotency, permissions, and time zones.
 - OpenAPI documentation (`drf-spectacular`), GitHub Actions CI, and deployment.
 - `DECISIONS.md` to track schema and architecture decisions.
 
@@ -72,6 +69,8 @@ See [WEEK1_PROGRESS.md](WEEK1_PROGRESS.md) for the Week 1 work log, [DOCKER.md](
 ├── reservations/   # Reservation model, TSTZRANGE exclusion constraint, migration
 ├── restaurants/    # Restaurant, OpeningHours, DiningTable models and DRF viewset
 ├── tests/          # Smoke tests for PostgreSQL configuration and connectivity
+├── accounts/tests.py
+├── restaurants/tests/ # Restaurant API tests
 ├── Dockerfile      # Python 3.14 + uv image for Django
 ├── compose.yaml    # PostgreSQL (db) and Django (web) services
 ├── pyproject.toml  # Dependencies (uv) and pytest configuration
@@ -98,8 +97,6 @@ cp .env.example .env
 Review `.env` and set `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` (note: remove any non-`KEY=VALUE` comment/header line from `.env` before sourcing it in your shell). The `.env` file is ignored by Git.
 
 ### Option 1: Run everything with Docker Compose
-
-> Requires adding a `healthcheck` to the `db` service in `compose.yaml` (or removing `condition: service_healthy`) before `web` will start cleanly.
 
 ```bash
 docker compose up --build
@@ -149,7 +146,7 @@ docker compose down
 
 ## API currently available
 
-The current router exposes the restaurant viewset at `/restaurants/` (list, detail, and standard `ModelViewSet` actions, paginated at 10 items per page) and Django Admin at `/admin/`. Reservation, availability, and authentication endpoints are planned and not yet available. The API is not currently versioned under `/api/`.
+The `RestaurantViewSet` is registered under `/api/restaurants/`; the list response is paginated at 10 items per page. JWT token endpoints are available at `/api/token/` and `/api/token/refresh/`. Django Admin is available at `/admin/`. Reservation booking and availability endpoints remain planned.
 
 ## Design notes
 

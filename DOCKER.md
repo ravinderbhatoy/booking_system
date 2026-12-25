@@ -1,83 +1,40 @@
-# What is docker:
-Think of Docker as a tool that allows you to run software inside isolated environments called containers.
+# Docker Compose development setup
 
-## Important Terms:
-- Image: A blueprint containing everything needed to run an application.
-- Container: A running instance created from that image.
+Docker Compose starts the Django app and PostgreSQL together. The Compose setup has been confirmed to start both services with `docker compose up`.
 
-### Example:
-postgres:18 (Image)
-       |
-       | docker run
-       v
-PostgreSQL Container
-       |
-       v
-Running PostgreSQL server
+## Start the app
 
-# What is docker compose:
-Docker Compose allows you to define multiple services in one **YAML file** and manage them together.
-
-### Example:
-```yaml
-services:
-  db: 
-    image: postgres:18
-  ports:
-    - "5432:5432"
-  volume:
-    - postgres_data:/var/lib/postgresql
-  web:
-    build: .
-```
-
-**db**:
-- service name is important bcz other containers can use it to communicate
-
-**ports**: 5432:5432
-- HOST_PORT:CONTAIER_PORT
-- Your computer listens on port 5432.
-- Traffic is forwarded to port 5432 inside the PostgreSQL container.
-
-**Volume**: (mount point)
-- Imagine you store 100 records in your PostgreSQL database.
-- Now you stop and delete your container.
-- What happens to your data?
-- Without persistent storage, deleting the container can delete the data stored inside it.
-- Docker volumes solve this problem.
-- They allow data to persist independently of the container.
-
-
-| Service | Responsibility |
-|---------|----------------|
-| db |Runs PostgreSQL |
-|web |Runs your Django application|
-
-
-## Commands:
+Create `.env` from the example once and set the PostgreSQL values described in [POSTGRESQL.md](POSTGRESQL.md):
 
 ```bash
--- To start services
-docker compose up --flag --service  
--- Run only db service in -d (detached session) docker compose up -d db 
-
--- To stop services
-docker compose down
+cp .env.example .env
 ```
 
-## Conclusion: 
-Think of Docker as the tool that runs containers and Docker Compose as the tool that manages multiple containers for your project.
-
-## Everyday docker commands
+Build the web image and start both services:
 
 ```bash
-# shut down all services
-docker compose down
+docker compose up --build
+```
 
-# also delete volumes associated with the services
-docker compose down -v
+The Django development server is available at `http://localhost:8000/`. PostgreSQL is exposed on `localhost:5432`; the Django container connects to the database using the Compose service name `db`.
 
-# get logs from container apps
+## Useful commands
+
+Run Django management commands and tests in the web container:
+
+```bash
+docker compose exec web uv run --no-sync python manage.py check
+docker compose exec web uv run --no-sync python manage.py showmigrations
+docker compose exec web uv run --no-sync python manage.py migrate
+docker compose exec web uv run --no-sync pytest
+```
+
+View service logs or stop the services:
+
+```bash
 docker compose logs -f web
 docker compose logs -f db
+docker compose down
 ```
+
+PostgreSQL data is stored in the named `postgres_data` volume, so stopping the containers does not remove the database.
