@@ -95,3 +95,21 @@ def test_book_reservation():
     res2 = book_reservation(user, table, party_size, starts_at, ends_at,
                             idempotency_key='test_key')
     assert res == res2
+
+
+@pytest.mark.django_db
+def test_find_table_returns_none_when_all_tables_are_booked():
+    restaurant = create_test_restaurant()
+    user = create_test_user()
+    starts_at = timezone.make_aware(datetime(2027, 1, 10, 18, 0))
+    party_size = 4
+    ends_at = timezone.make_aware(datetime(2027, 1, 10, 19, 30))
+    table1 = create_test_dining_table(restaurant)
+    # there is only one table
+    table1 = find_table(restaurant, party_size, starts_at, ends_at)
+    assert table1 is not None
+    # that table get's booked
+    book_reservation(user, table1, party_size, starts_at, ends_at, 'test-key')
+    # no other table is left
+    table2 = find_table(restaurant, party_size, starts_at, ends_at)
+    assert table2 is None

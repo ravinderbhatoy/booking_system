@@ -63,5 +63,4 @@ def book_reservation(user: User, table: DiningTable, party_size: int, starts_at:
         status=Reservation.Status.CONFIRMED,
         idempotency_key=idempotency_key
     )
-
     return reservation
