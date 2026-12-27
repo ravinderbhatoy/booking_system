@@ -1,11 +1,11 @@
 from restaurants.models import Restaurant, DiningTable
 from reservations.models import Reservation
+from accounts.models import User
 from datetime import datetime
 
 """
 This is an improved version given by codex
-Problem it solves: There’s one subtle issue in the exclude(). Because reservations is a reverse relationship, Django doesn’t guarantee that all three conditions in that single exclude() match the same reservation. A table with several reservations could be skipped incorrectly.
-"""
+Problem it solves: There’s one subtle issue in the exclude(). Because reservations is a reverse relationship, Django doesn’t guarantee that all three conditions in that single exclude() match the same reservation. A table with several reservations could be skipped incorrectly. """
 # overlapping_reservations = Reservation.objects.filter(
 #     table_id=OuterRef("pk"),
 #     status__in=Reservation.ACTIVE_STATUSES,
@@ -43,3 +43,25 @@ def find_table(restaurant: Restaurant, party_size: int, starts_at: datetime,
         ).order_by("capacity")
     )
     return available_tables.first()
+
+
+def book_reservation(user: User, table: DiningTable, party_size: int, starts_at:
+                     datetime, ends_at: datetime, idempotency_key: str) -> Reservation | None:
+
+    # check for duplicate reservation
+    exist = Reservation.objects.filter(user=user,
+                                       idempotency_key=idempotency_key)
+    if exist:
+        return exist.first()
+
+    reservation = Reservation.objects.create(
+        user=user,
+        table=table,
+        party_size=party_size,
+        starts_at=starts_at,
+        ends_at=ends_at,
+        status=Reservation.Status.CONFIRMED,
+        idempotency_key=idempotency_key
+    )
+
+    return reservation

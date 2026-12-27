@@ -1,12 +1,13 @@
 import pytest
 from restaurants.models import Restaurant, DiningTable
-from reservations.services import find_table
+from reservations.models import Reservation
+from accounts.models import User
 from datetime import datetime
 from django.utils import timezone
+from reservations.services import find_table, book_reservation
 
 
-@pytest.mark.django_db
-def test_find_free_table():
+def create_test_restaurant():
     restaurant = Restaurant.objects.create(
         name="Sample Bistro",
         address="74 Street, South City",
@@ -16,26 +17,81 @@ def test_find_free_table():
         phone="+01 3894023",
         timezone="Asia/Kolkata",
     )
+    return restaurant
 
-    table1 = DiningTable.objects.create(
+
+def create_test_user(username='test_user', password='test_password'):
+    user = User.objects.create(
+        username=username,
+        email="test@gmail.com",
+        password=password
+    )
+    return user
+
+
+def create_test_dining_table(restaurant, zone='indoor', capacity=4, is_active=True):
+    table = DiningTable.objects.create(
         restaurant=restaurant,
         zone='indoor',
-        is_active=True,
-        capacity=4
+        is_active=is_active,
+        capacity=capacity
     )
+    return table
 
-    table2 = DiningTable.objects.create(
-        restaurant=restaurant,
-        zone='indoor',
-        is_active=True,
-        capacity=6
+
+def create_test_reservation(user, table, starts_at, ends_at, party_size,
+                            idempotency_key="test-key"):
+    res = Reservation.objects.create(
+        user=user,
+        table=table,
+        # from 6:00 to 7:30
+        starts_at=starts_at,
+        ends_at=ends_at,
+        party_size=party_size,
+        status=Reservation.Status.CONFIRMED,
+        idempotency_key=idempotency_key
     )
-    table1.save()
-    table2.save()
+    return res
 
+
+@pytest.mark.django_db
+def test_find_free_table():
+    restaurant = create_test_restaurant()
+    user = create_test_user()
+    table1 = create_test_dining_table(restaurant)
+    table2 = create_test_dining_table(restaurant, capacity=6)
     party_size = 4
     starts_at = timezone.make_aware(datetime(2027, 1, 10, 18, 0))
     ends_at = timezone.make_aware(datetime(2027, 1, 10, 19, 30))
 
     result = find_table(restaurant, party_size, starts_at, ends_at)
     assert result == table1
+
+    create_test_reservation(user, table1, starts_at, ends_at, party_size)
+    result = find_table(restaurant, party_size, starts_at, ends_at)
+    assert result == table2
+
+    create_test_reservation(user, table2, starts_at, ends_at, party_size,
+                            idempotency_key='new-key')
+    result = find_table(restaurant, party_size, starts_at, ends_at)
+    assert result is None
+
+
+@pytest.mark.django_db
+def test_book_reservation():
+    user = create_test_user()
+    restaurant = create_test_restaurant()
+
+    starts_at = timezone.make_aware(datetime(2027, 1, 10, 18, 0))
+    ends_at = timezone.make_aware(datetime(2027, 1, 10, 19, 30))
+    party_size = 4
+    table = create_test_dining_table(restaurant)
+    table = find_table(restaurant, party_size, starts_at, ends_at)
+    assert table is not None
+    res = book_reservation(user, table, party_size, starts_at, ends_at,
+                           idempotency_key='test_key')
+    assert res is not None
+    # duplicate reservation check
+    res2 = book_reservation(user, table, party_size, starts_at, ends_at,
+                            idempotency_key='test_key')
+    assert res == res2
