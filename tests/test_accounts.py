@@ -1,5 +1,5 @@
 import pytest
-from .models import User
+from accounts.models import User
 
 # Create your tests here.
 
