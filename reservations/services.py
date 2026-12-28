@@ -2,6 +2,7 @@ from restaurants.models import Restaurant, DiningTable
 from reservations.models import Reservation
 from accounts.models import User
 from datetime import datetime
+from django.db import IntegrityError, transaction
 
 """
 This is an improved version given by codex
@@ -45,22 +46,51 @@ def find_table(restaurant: Restaurant, party_size: int, starts_at: datetime,
     return available_tables.first()
 
 
-def book_reservation(user: User, table: DiningTable, party_size: int, starts_at:
-                     datetime, ends_at: datetime, idempotency_key: str) -> Reservation | None:
+def book_reservation(
+        user: User,
+        restaurant: Restaurant,
+        party_size: int,
+        starts_at: datetime,
+        ends_at: datetime,
+        idempotency_key: str
+) -> Reservation | None:
 
-    # check for duplicate reservation
-    exist = Reservation.objects.filter(user=user,
-                                       idempotency_key=idempotency_key)
-    if exist:
-        return exist.first()
+    try:
+        """
+        (A)CID
+        transaction.atomic() ensures either all changes get commited
+        or none will take effect incase any exception occur
+        """
+        with transaction.atomic():
+            # check for duplicate reservation
+            existing = Reservation.objects.filter(
+                user=user,
+                idempotency_key=idempotency_key).first()
+            if existing:
+                return existing
 
-    reservation = Reservation.objects.create(
-        user=user,
-        table=table,
-        party_size=party_size,
-        starts_at=starts_at,
-        ends_at=ends_at,
-        status=Reservation.Status.CONFIRMED,
-        idempotency_key=idempotency_key
-    )
-    return reservation
+            # no table for reservation
+            dining_table = find_table(restaurant, party_size, starts_at, ends_at)
+            if dining_table is None:
+                return None
+
+            return Reservation.objects.create(
+                user=user,
+                table=dining_table,
+                party_size=party_size,
+                starts_at=starts_at,
+                ends_at=ends_at,
+                status=Reservation.Status.CONFIRMED,
+                idempotency_key=idempotency_key
+            )
+    except IntegrityError:
+        # a concurrent request may have save this idempotency_key
+        existing = Reservation.objects.filter(
+            user=user,
+            idempotency_key=idempotency_key
+        ).first()
+
+        if existing:
+            return existing
+
+        return None
