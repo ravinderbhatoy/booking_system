@@ -1,15 +1,8 @@
-from zoneinfo import available_timezones
 from django.db import models
-from django.core.exceptions import ValidationError
 from django.utils.text import slugify
 import uuid
 
 # Create your models here.
-
-
-def validate_timezone(value):
-    if value not in available_timezones():
-        raise ValidationError(f"Unknown timezone {value}")
 
 
 class DiningTable(models.Model):
@@ -75,7 +68,6 @@ class Restaurant(models.Model):
     state = models.CharField(max_length=50)
     postal_code = models.CharField(max_length=7)
     phone = models.CharField(max_length=20, blank=True)
-    timezone = models.CharField(max_length=64, validators=[validate_timezone])
     # no booking in 5 minutes
     min_advance_minutes = models.PositiveSmallIntegerField(default=60)
     # cannot book a year ahead

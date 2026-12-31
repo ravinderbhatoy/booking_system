@@ -15,6 +15,7 @@ Build the web image and start both services:
 ```bash
 docker compose up --build
 ```
+**--build tells the docker to start/create a fresh image instead of creating a new one**
 
 The Django development server is available at `http://localhost:8000/`. PostgreSQL is exposed on `localhost:5432`; the Django container connects to the database using the Compose service name `db`.
 

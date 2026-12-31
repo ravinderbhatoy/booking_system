@@ -49,20 +49,19 @@ class ReservationCreateSerializer(serializers.ModelSerializer):
         queryset=Restaurant.objects.all()
     )
     party_size = serializers.IntegerField(min_value=1)
+    """
+    Taking date and time from user to calculate start_at,
+    ends_at field on the backend
+    """
+    date = serializers.DateField()
+    time = serializers.TimeField()
 
     class Meta:
         model = Reservation
         fields = [
             'restaurant',
-            'starts_at',
-            'ends_at',
+            'date',
+            'time',
             'party_size',
             'idempotency_key'
         ]
-
-    def validate(self, attrs):
-        if attrs['ends_at'] <= attrs['starts_at']:
-            raise serializers.ValidationError(
-                {'ends_at': "End time must be after start time"}
-            )
-        return attrs

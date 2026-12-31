@@ -1,8 +1,9 @@
 from restaurants.models import Restaurant, DiningTable
 from reservations.models import Reservation
 from accounts.models import User
-from datetime import datetime
+from datetime import datetime, timedelta, timezone as dt_timezone
 from django.db import IntegrityError, transaction
+from zoneinfo import ZoneInfo
 
 """
 This is an improved version given by codex
@@ -50,8 +51,8 @@ def book_reservation(
         user: User,
         restaurant: Restaurant,
         party_size: int,
-        starts_at: datetime,
-        ends_at: datetime,
+        booking_date: datetime,
+        booking_time: datetime,
         idempotency_key: str
 ) -> Reservation | None:
 
@@ -62,10 +63,21 @@ def book_reservation(
         or none will take effect incase any exception occur
         """
         with transaction.atomic():
+            local_start = datetime.combine(
+                booking_date,
+                booking_time,
+                tzinfo=ZoneInfo("Asia/Kolkata")
+            )
+
+            starts_at = local_start.astimezone(dt_timezone.utc)
+            ends_at = local_start + timedelta(
+                minutes=restaurant.default_dining_minutes
+            )
             # check for duplicate reservation
             existing = Reservation.objects.filter(
                 user=user,
                 idempotency_key=idempotency_key).first()
+
             if existing:
                 return existing
 

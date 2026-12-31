@@ -13,13 +13,12 @@ def test_restaurante_list_includes_existing_restaurant():
         state="Punjab",
         postal_code="141003",
         phone="+01 3894023",
-        timezone="Asia/Kolkata",
     )
     response = APIClient().get('/api/restaurants/')
     assert response.status_code == 200
     api_restaurant = response.json()['results'][0]  # or response.data
     fields = ["name", "address", "slug", "city", "state", "postal_code",
-              "phone", "timezone", "min_advance_minutes", "max_advance_days",
+              "phone", "min_advance_minutes", "max_advance_days",
               "slot_interval_minutes", "default_dining_minutes", "max_party_size",
               "hold_minutes", "is_active"]
 
@@ -40,7 +39,6 @@ def test_restaurant_detail():
         city="Ludhiana",
         state="Punjab",
         postal_code="141003",
-        timezone="Asia/Kolkata",
     )
     response = APIClient().get(f"/api/restaurants/{restaurant.pk}/")
     assert response.status_code == 200
@@ -49,6 +47,7 @@ def test_restaurant_detail():
     assert api_restaurant["name"] == restaurant.name
 
 
+@pytest.mark.django_db
 def test_restaurant_not_found():
     pk = uuid4()
     response = APIClient().get(f"/api/restaurants/{pk}/")

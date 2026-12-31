@@ -2,7 +2,7 @@ import pytest
 from restaurants.models import Restaurant, DiningTable
 from reservations.models import Reservation
 from accounts.models import User
-from datetime import datetime
+from datetime import date, datetime, time, timedelta, timezone as dt_timezone
 from django.utils import timezone
 from reservations.services import find_table, book_reservation
 
@@ -15,7 +15,6 @@ def create_test_restaurant():
         state="Punjab",
         postal_code="141003",
         phone="+01 3894023",
-        timezone="Asia/Kolkata",
     )
     return restaurant
 
@@ -82,25 +81,46 @@ def test_book_reservation():
     user = create_test_user()
     restaurant = create_test_restaurant()
 
-    starts_at = timezone.make_aware(datetime(2027, 1, 10, 18, 0))
-    ends_at = timezone.make_aware(datetime(2027, 1, 10, 19, 30))
+    booking_date = date(2027, 1, 10)
+    booking_time = time(18, 0)
+    starts_at = datetime(2027, 1, 10, 12, 30, tzinfo=dt_timezone.utc)
+    ends_at = starts_at + timedelta(minutes=restaurant.default_dining_minutes)
     party_size = 4
     table = create_test_dining_table(restaurant)
     table = find_table(restaurant, party_size, starts_at, ends_at)
     assert table is not None
-    res = book_reservation(user, restaurant, party_size, starts_at, ends_at,
-                           idempotency_key='test_key')
+    res = book_reservation(
+        user,
+        restaurant,
+        party_size,
+        booking_date,
+        booking_time,
+        idempotency_key='test_key',
+    )
     assert res is not None
+    assert res.starts_at == starts_at
+    assert res.ends_at == ends_at
     # duplicate reservation check
-    res2 = book_reservation(user, restaurant, party_size, starts_at, ends_at,
-                            idempotency_key='test_key')
+    res2 = book_reservation(
+        user,
+        restaurant,
+        party_size,
+        booking_date,
+        booking_time,
+        idempotency_key='test_key',
+    )
     assert res == res2
 
     # same table can be used for different time
-    starts_at = timezone.make_aware(datetime(2027, 1, 10, 13, 0))
-    ends_at = timezone.make_aware(datetime(2027, 1, 10, 14, 30))
-    res3 = book_reservation(user, restaurant, party_size, starts_at, ends_at,
-                            idempotency_key='test_key')
+    res3 = book_reservation(
+        user,
+        restaurant,
+        party_size,
+        booking_date,
+        time(13, 0),
+        idempotency_key='different-key',
+    )
+    assert res3 is not None
     assert res3.table == res2.table
 
 
@@ -108,21 +128,36 @@ def test_book_reservation():
 def test_find_table_returns_none_when_all_tables_are_booked():
     restaurant = create_test_restaurant()
     user = create_test_user()
-    starts_at = timezone.make_aware(datetime(2027, 1, 10, 18, 0))
+    booking_date = date(2027, 1, 10)
+    booking_time = time(18, 0)
+    starts_at = datetime(2027, 1, 10, 12, 30, tzinfo=dt_timezone.utc)
     party_size = 4
-    ends_at = timezone.make_aware(datetime(2027, 1, 10, 19, 30))
+    ends_at = starts_at + timedelta(minutes=restaurant.default_dining_minutes)
     table1 = create_test_dining_table(restaurant)
     # there is only one table
     table1 = find_table(restaurant, party_size, starts_at, ends_at)
     assert table1 is not None
     # that table get's booked
-    reservation = book_reservation(user, restaurant, party_size, starts_at, ends_at, 'test-key')
+    reservation = book_reservation(
+        user,
+        restaurant,
+        party_size,
+        booking_date,
+        booking_time,
+        'test-key',
+    )
     assert reservation is not None
     # no other table is left
     table2 = find_table(restaurant, party_size, starts_at, ends_at)
     assert table2 is None
 
     # when no table is left for reservation returns None
-    reservation = book_reservation(user, restaurant, party_size, starts_at,
-                                   ends_at, 'test-key2')
+    reservation = book_reservation(
+        user,
+        restaurant,
+        party_size,
+        booking_date,
+        booking_time,
+        'test-key2',
+    )
     assert reservation is None

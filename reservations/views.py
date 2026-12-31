@@ -13,6 +13,16 @@ from .services import book_reservation
 class ReservationViewSet(viewsets.ViewSet):
     permission_classes = [IsAuthenticated]
 
+    # this will render html form for creating reservation
+    # similar to how .ModelView does by default
+    def get_serializer(self, *args, **kwargs):
+        serializer_class = (
+            ReservationCreateSerializer
+            if self.action == 'create'
+            else ReservationSerializer
+        )
+        return serializer_class(*args, **kwargs)
+
     def create(self, request):
         serializer = ReservationCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -22,8 +32,8 @@ class ReservationViewSet(viewsets.ViewSet):
             user=request.user,
             restaurant=data["restaurant"],
             party_size=data["party_size"],
-            starts_at=data["starts_at"],
-            ends_at=data["ends_at"],
+            booking_date=data["date"],
+            booking_time=data["time"],
             idempotency_key=data["idempotency_key"],
         )
 
