@@ -18,8 +18,7 @@ def test_restaurante_list_includes_existing_restaurant():
     assert response.status_code == 200
     api_restaurant = response.json()['results'][0]  # or response.data
     fields = ["name", "address", "slug", "city", "state", "postal_code",
-              "phone", "min_advance_minutes", "max_advance_days",
-              "slot_interval_minutes", "default_dining_minutes", "max_party_size",
+              "phone", "slot_interval_minutes", "default_dining_minutes", "max_party_size",
               "hold_minutes", "is_active"]
 
     assert api_restaurant["url"].endswith(

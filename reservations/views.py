@@ -1,4 +1,5 @@
 from django.shortcuts import render
+from django.core.exceptions import ValidationError
 from rest_framework import viewsets, status
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
@@ -28,14 +29,21 @@ class ReservationViewSet(viewsets.ViewSet):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
-        reservation = book_reservation(
-            user=request.user,
-            restaurant=data["restaurant"],
-            party_size=data["party_size"],
-            booking_date=data["date"],
-            booking_time=data["time"],
-            idempotency_key=data["idempotency_key"],
-        )
+        try:
+            reservation = book_reservation(
+                user=request.user,
+                restaurant=data["restaurant"],
+                party_size=data["party_size"],
+                booking_date=data["date"],
+                booking_time=data["time"],
+                idempotency_key=data["idempotency_key"],
+            )
+
+        except ValidationError as exc:
+            return Response(
+                exc.message_dict,
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
         if reservation is None:
             return Response(

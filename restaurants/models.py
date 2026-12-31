@@ -68,10 +68,6 @@ class Restaurant(models.Model):
     state = models.CharField(max_length=50)
     postal_code = models.CharField(max_length=7)
     phone = models.CharField(max_length=20, blank=True)
-    # no booking in 5 minutes
-    min_advance_minutes = models.PositiveSmallIntegerField(default=60)
-    # cannot book a year ahead
-    max_advance_days = models.PositiveSmallIntegerField(default=60)
     # when booking starts every 30 minutes
     slot_interval_minutes = models.PositiveSmallIntegerField(default=30)
     # how long you can hold a table

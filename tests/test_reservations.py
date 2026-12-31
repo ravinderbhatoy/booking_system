@@ -5,6 +5,7 @@ from accounts.models import User
 from datetime import date, datetime, time, timedelta, timezone as dt_timezone
 from django.utils import timezone
 from reservations.services import find_table, book_reservation
+from rest_framework.test import APIClient
 
 
 def create_test_restaurant():
@@ -161,3 +162,25 @@ def test_find_table_returns_none_when_all_tables_are_booked():
         'test-key2',
     )
     assert reservation is None
+
+
+@pytest.mark.django_db
+def test_reject_party_size_above_restaurant_limit():
+    restaurant = create_test_restaurant()
+    user = create_test_user()
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    response = client.post(
+        '/api/reservations/',
+        {
+            "restaurant": str(restaurant.pk),
+            "date": "2027-01-10",
+            "time": "18:00",
+            "party_size": restaurant.max_party_size + 1,
+            "idempotency_key": 'max-party-size-key'
+        },
+        format="json",
+    )
+    assert response.status_code == 400
+    assert "party_size" in response.json()

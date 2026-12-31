@@ -1,8 +1,9 @@
 from restaurants.models import Restaurant, DiningTable
 from reservations.models import Reservation
 from accounts.models import User
-from datetime import datetime, timedelta, timezone as dt_timezone
+from datetime import date, time, datetime, timedelta, timezone as dt_timezone
 from django.db import IntegrityError, transaction
+from django.core.exceptions import ValidationError
 from zoneinfo import ZoneInfo
 
 """
@@ -51,10 +52,15 @@ def book_reservation(
         user: User,
         restaurant: Restaurant,
         party_size: int,
-        booking_date: datetime,
-        booking_time: datetime,
+        booking_date: date,
+        booking_time: time,
         idempotency_key: str
 ) -> Reservation | None:
+
+    if party_size > restaurant.max_party_size:
+        raise ValidationError({
+            "party_size": f"Maximum party size is {restaurant.max_party_size}."
+        })
 
     try:
         """
@@ -63,6 +69,7 @@ def book_reservation(
         or none will take effect incase any exception occur
         """
         with transaction.atomic():
+
             local_start = datetime.combine(
                 booking_date,
                 booking_time,
@@ -70,7 +77,7 @@ def book_reservation(
             )
 
             starts_at = local_start.astimezone(dt_timezone.utc)
-            ends_at = local_start + timedelta(
+            ends_at = starts_at + timedelta(
                 minutes=restaurant.default_dining_minutes
             )
             # check for duplicate reservation

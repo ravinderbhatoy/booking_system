@@ -74,14 +74,17 @@ class Reservation(models.Model):
                 fields=["user", "idempotency_key"],
                 name="unique_idempotency_key_per_user",
             ),
+            # ---- ExclusionConstraint allows to define conditions that must not be simultaneously true for two rows.
             # if a table get's booked at the same time slot
             # it will be rejected by the database
             ExclusionConstraint(
                 expressions=[
-                    ("table", RangeOperators.EQUAL),
-                    (TsTzRange("starts_at", "ends_at", RangeBoundary()),
+                    # Whether 2 reservations belong to the same table
+                    ("table", RangeOperators.EQUAL),  # -- Btree_Gist is needed here
+                    (TsTzRange("starts_at", "ends_at", RangeBoundary()),  # -- GiST can handle range searches
                      RangeOperators.OVERLAPS),
                 ],
+                # apply the exclusion constraint only to rows whose status is held or confirmed.
                 condition=Q(status__in=["held", "confirmed"]),
                 name="no_overlapping_active_reservations",
             ),
