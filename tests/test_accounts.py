@@ -5,9 +5,6 @@ from accounts.models import User
 
 
 @pytest.mark.django_db
-def test_user_defaults_to_customer_role():
-    user = User.objects.create(
-        username="test_username",
-        password="test_password"
-    )
-    assert user.role == User.Role.CUSTOMER
+def test_user_defaults_to_customer_role(user):
+    test_user = user()
+    assert test_user.role == User.Role.CUSTOMER

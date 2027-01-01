@@ -1,20 +1,11 @@
 import pytest
-from rest_framework.test import APIClient
-from restaurants.models import Restaurant
 from uuid import uuid4
 
 
 @pytest.mark.django_db
-def test_restaurante_list_includes_existing_restaurant():
-    restaurant = Restaurant.objects.create(
-        name="Sample Bistro",
-        address="74 Street, South City",
-        city="Ludhiana",
-        state="Punjab",
-        postal_code="141003",
-        phone="+01 3894023",
-    )
-    response = APIClient().get('/api/restaurants/')
+def test_restaurante_list_includes_existing_restaurant(restaurant, api_client):
+    _restaurant = restaurant()
+    response = api_client.get('/api/restaurants/')
     assert response.status_code == 200
     api_restaurant = response.json()['results'][0]  # or response.data
     fields = ["name", "address", "slug", "city", "state", "postal_code",
@@ -22,24 +13,18 @@ def test_restaurante_list_includes_existing_restaurant():
               "hold_minutes", "is_active"]
 
     assert api_restaurant["url"].endswith(
-        f'/api/restaurants/{restaurant.pk}/'
+        f'/api/restaurants/{_restaurant.pk}/'
     )
     # autocreated slug
     assert api_restaurant['slug'] == "sample-bistro"
     for field in fields:
-        assert api_restaurant[field] == getattr(restaurant, field)
+        assert api_restaurant[field] == getattr(_restaurant, field)
 
 
 @pytest.mark.django_db
-def test_restaurant_detail():
-    restaurant = Restaurant.objects.create(
-        name="Test restaurant",
-        address="Test address",
-        city="Ludhiana",
-        state="Punjab",
-        postal_code="141003",
-    )
-    response = APIClient().get(f"/api/restaurants/{restaurant.pk}/")
+def test_restaurant_detail(restaurant, api_client):
+    restaurant = restaurant()
+    response = api_client.get(f"/api/restaurants/{restaurant.pk}/")
     assert response.status_code == 200
 
     api_restaurant = response.json()
@@ -47,14 +32,14 @@ def test_restaurant_detail():
 
 
 @pytest.mark.django_db
-def test_restaurant_not_found():
+def test_restaurant_not_found(api_client):
     pk = uuid4()
-    response = APIClient().get(f"/api/restaurants/{pk}/")
+    response = api_client.get(f"/api/restaurants/{pk}/")
     assert response.status_code == 404
 
 
 @pytest.mark.django_db
-def test_no_restaurants():
-    response = APIClient().get("/api/restaurants/")
+def test_no_restaurants(api_client):
+    response = api_client.get("/api/restaurants/")
     assert response.status_code == 200
     assert response.json()['results'] == []
