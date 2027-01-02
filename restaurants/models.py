@@ -46,8 +46,9 @@ class OpeningHours(models.Model):
                 condition=models.Q(closes_at__gt=models.F("opens_at")),
                 name="opening_hours_closes_after_opens",),
 
+            # we are only allowing one shift per weekday
             models.UniqueConstraint(
-                fields=["restaurant", "weekday", "opens_at"],
+                fields=["restaurant", "weekday",],
                 name="opening_hours_unique_shift",
             )
         ]

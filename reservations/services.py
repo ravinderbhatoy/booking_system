@@ -76,10 +76,35 @@ def book_reservation(
                 tzinfo=ZoneInfo("Asia/Kolkata")
             )
 
+            local_end = local_start + timedelta(
+                minutes=restaurant.default_dining_minutes
+            )
+
+            shift = (
+                restaurant.opening_hours.filter(
+                    weekday=booking_date.weekday()
+                ).first()
+            )
+
+            if shift is None:
+                raise ValidationError({
+                    "time": "The restaurant is closed that day"
+                })
+
+            if (local_start.time() < shift.opens_at
+                    or local_end.date() != booking_date
+                    or local_end.time() > shift.closes_at):
+                raise ValidationError({
+                    "time": "The reservation must fit within the restaurant's opening hours."
+                })
+
             starts_at = local_start.astimezone(dt_timezone.utc)
             ends_at = starts_at + timedelta(
                 minutes=restaurant.default_dining_minutes
             )
+
+            # match with restaurant timing
+
             # check for duplicate reservation
             existing = Reservation.objects.filter(
                 user=user,
