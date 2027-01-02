@@ -114,11 +114,11 @@ def test_find_free_table(restaurant, user, dining_table, reservation):
     result = find_table(_restaurant, party_size, starts_at, ends_at)
     assert result == table1
 
-    reservation(test_user, table1, starts_at, ends_at, party_size)
+    reservation(test_user, table1, party_size, starts_at, ends_at)
     result = find_table(_restaurant, party_size, starts_at, ends_at)
     assert result == table2
 
-    reservation(test_user, table2, starts_at, ends_at, party_size,
+    reservation(test_user, table2, party_size, starts_at, ends_at,
                 idempotency_key='new-key')
     result = find_table(_restaurant, party_size, starts_at, ends_at)
     assert result is None

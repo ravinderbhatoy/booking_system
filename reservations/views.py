@@ -1,28 +1,39 @@
-from django.shortcuts import render
 from django.core.exceptions import ValidationError
+from django.shortcuts import get_object_or_404
 from rest_framework import viewsets, status
 from rest_framework.response import Response
+from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from .models import Reservation
-from accounts.models import User
 from .serializers import ReservationSerializer, ReservationCreateSerializer
 from .services import book_reservation
 
 # Create your views here.
 
 
-class ReservationViewSet(viewsets.ViewSet):
+class ReservationViewSet(viewsets.GenericViewSet):
     permission_classes = [IsAuthenticated]
 
     # this will render html form for creating reservation
     # similar to how .ModelView does by default
-    def get_serializer(self, *args, **kwargs):
-        serializer_class = (
-            ReservationCreateSerializer
-            if self.action == 'create'
-            else ReservationSerializer
-        )
-        return serializer_class(*args, **kwargs)
+    def get_serializer_class(self):
+        if self.action == 'create':
+            return ReservationCreateSerializer
+        return ReservationSerializer
+
+    @action(detail=True, methods=['PATCH'], url_path='cancel')
+    def cancel(self, request, pk=None):
+        reservation = get_object_or_404(Reservation, pk=pk, user=request.user)
+        try:
+            reservation.cancel()
+        except ValidationError as exc:
+            return Response(
+                {"detail": exc.messages},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        return Response(self.get_serializer(reservation).data,
+                        status=status.HTTP_200_OK)
 
     def create(self, request):
         serializer = ReservationCreateSerializer(data=request.data)
@@ -51,9 +62,8 @@ class ReservationViewSet(viewsets.ViewSet):
                 status=status.HTTP_409_CONFLICT,
             )
 
-        response_serializer = ReservationSerializer(reservation)
         return Response(
-            response_serializer.data,
+            self.get_serializer(reservation).data,
             status=status.HTTP_201_CREATED,
         )
 

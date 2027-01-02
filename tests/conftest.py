@@ -1,8 +1,10 @@
 import pytest
+from django.utils import timezone
 from rest_framework.test import APIClient
 from restaurants.models import DiningTable, Restaurant
 from accounts.models import User
 from reservations.models import Reservation
+from datetime import datetime
 import uuid
 
 
@@ -62,9 +64,10 @@ def reservation(db):
     def create_reservation(
             user,
             table,
-            starts_at,
-            ends_at,
-            party_size,
+            party_size=4,
+            # from 6:00 to 7:30
+            starts_at=timezone.make_aware(datetime(2027, 1, 10, 18, 0)),
+            ends_at=timezone.make_aware(datetime(2027, 1, 10, 19, 30)),
             idempotency_key=None
     ):
         if idempotency_key is None:
@@ -72,10 +75,9 @@ def reservation(db):
         return Reservation.objects.create(
             user=user,
             table=table,
-            # from 6:00 to 7:30
+            party_size=party_size,
             starts_at=starts_at,
             ends_at=ends_at,
-            party_size=party_size,
             status=Reservation.Status.CONFIRMED,
             idempotency_key=idempotency_key
         )

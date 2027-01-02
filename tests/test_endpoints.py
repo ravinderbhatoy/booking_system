@@ -3,6 +3,30 @@ from uuid import uuid4
 
 
 @pytest.mark.django_db
+def test_cancel_reservation(reservation, user, restaurant, dining_table, api_client):
+    _user = user()
+    _restaurant = restaurant()
+    table = dining_table(_restaurant)
+    _reservation = reservation(_user, table)
+
+    api_client.force_authenticate(_user)
+    response = api_client.patch(f'/api/reservations/{_reservation.pk}/cancel/')
+    assert response.status_code == 200
+    _reservation.refresh_from_db()  # update object from database
+    assert _reservation.status == _reservation.Status.CANCELLED
+
+    # cancel already cancelled reservation
+    response = api_client.patch(f'/api/reservations/{_reservation.pk}/cancel/')
+    assert response.status_code == 400  # bad request
+
+    # test ownership
+    _user2 = user(username="user2", password="test_password")
+    api_client.force_authenticate(_user2)
+    response = api_client.patch(f'/api/reservations/{_reservation.pk}/cancel/')
+    assert response.status_code == 404  # unauthorized
+
+
+@pytest.mark.django_db
 def test_restaurante_list_includes_existing_restaurant(restaurant, api_client):
     _restaurant = restaurant()
     response = api_client.get('/api/restaurants/')

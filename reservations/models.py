@@ -8,6 +8,7 @@ from django.contrib.postgres.fields import (
     RangeOperators,
 )
 from django.db import models
+from django.core.exceptions import ValidationError
 
 # Func allows calling database functions from ORM
 from django.db.models import Func, Q
@@ -89,6 +90,13 @@ class Reservation(models.Model):
                 name="no_overlapping_active_reservations",
             ),
         ]
+
+    def cancel(self):
+        if self.status not in self.ACTIVE_STATUSES:
+            raise ValidationError("This reservation cannot be cancelled")
+
+        self.status = self.Status.CANCELLED
+        self.save(update_fields=['updated_at', 'status'])
 
     def __str__(self):
         return f"{self.pk} ({self.status})"
