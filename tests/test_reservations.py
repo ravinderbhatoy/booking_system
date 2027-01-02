@@ -2,6 +2,103 @@ import pytest
 from datetime import date, datetime, time, timedelta, timezone as dt_timezone
 from django.utils import timezone
 from reservations.services import find_table, book_reservation
+from reservations import services
+from reservations.models import Reservation
+
+from django.db import close_old_connections
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+
+"""
+@ monkeypatch is a built-in fixture provided by pytest.
+It allows you to temporarily modify or replace things during a test.
+For example, you can temporarily:
+Replace a function with another function. (This is what we are doing)
+"""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_concurrent_booking_same_table(
+    user,
+    restaurant,
+    dining_table,
+    monkeypatch,
+):
+    # Arrange: create test data
+    r = restaurant()
+
+    table = dining_table(
+        restaurant=r,
+        capacity=4,
+    )
+
+    user1 = user(username="alice")
+    user2 = user(username="bob")
+
+    barrier = Barrier(2)
+
+    # Keep a reference to the original function
+    real_find_table = services.find_table
+
+    # Synchronize both availability checks
+    def synchronized_find_table(*args, **kwargs):
+        selected_table = real_find_table(*args, **kwargs)
+
+        barrier.wait(timeout=10)
+
+        return selected_table
+
+    # Replace find_table inside the services module
+    monkeypatch.setattr(
+        services,
+        "find_table",
+        synchronized_find_table,
+    )
+
+    # Each worker executes one booking request
+    def make_booking(booking_user, key):
+        close_old_connections()
+
+        try:
+            return services.book_reservation(
+                user=booking_user,
+                restaurant=r,
+                party_size=2,
+                booking_date=date(2027, 1, 5),
+                booking_time=time(18, 0),
+                idempotency_key=key,
+            )
+        finally:
+            close_old_connections()
+
+    # Run both requests concurrently
+    with ThreadPoolExecutor(max_workers=2) as executor:
+
+        future1 = executor.submit(
+            make_booking, user1, "booking-alice"
+        )
+
+        future2 = executor.submit(
+            make_booking, user2, "booking-bob"
+        )
+
+        result1 = future1.result(timeout=20)
+        result2 = future2.result(timeout=20)
+
+    # Assert: exactly one booking succeeded
+    results = [result1, result2]
+
+    assert sum(result is not None for result in results) == 1
+
+    assert sum(result is None for result in results) == 1
+
+    # Assert: only one active reservation exists
+    active_reservations = Reservation.objects.filter(
+        table=table,
+        status__in=Reservation.ACTIVE_STATUSES,
+    )
+
+    assert active_reservations.count() == 1
 
 
 @pytest.mark.django_db
